@@ -13,7 +13,7 @@ import (
 )
 
 type Args struct {
-	Debug bool `arg:"--debug,env:DEBUG" help:"Enable debug mode"`
+	Verbose bool `arg:"--verbose,env:VERBOSE" help:"Enable verbose logging"`
 
 	Config *ConfigCommand `arg:"subcommand" help:"Configuration commands"`
 	API    *APICommand    `arg:"subcommand" help:"API commands"`
@@ -75,8 +75,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	if args.Debug {
+	if args.Verbose {
 		slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})))
+		slog.DebugContext(ctx, "Verbose logging enabled.")
 	}
 
 	configDirectory := configdir.LocalConfig("firstdue")
@@ -156,9 +157,6 @@ func main() {
 		slog.InfoContext(ctx, "For a list of API endpoints, see https://support.firstduesizeup.com/portal/en/kb/articles/first-due-rest-api-documentation")
 
 		var options []firstdue.ClientOption
-		if args.Debug {
-			options = append(options, firstdue.WithDebug(true))
-		}
 		if config.AccountMap[config.DefaultAccount].BaseURL != "" {
 			options = append(options, firstdue.WithBaseURL(config.AccountMap[config.DefaultAccount].BaseURL))
 		}

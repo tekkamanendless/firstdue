@@ -3,15 +3,14 @@ package firstdue
 import (
 	"context"
 	"fmt"
-	"net/http"
-
-	"github.com/google/go-querystring/query"
 )
 
-type GetApparatusesRequest struct {
+type GetApparatusesInput struct {
+	_ string `api:"httppath:/v1/apparatuses"`
+	_ string `api:"httpmethod:GET"`
 }
 
-type GetApparatusesResponse struct {
+type GetApparatusesOutput struct {
 	List  []GetApparatusesResponseApparatus `json:"list"`
 	Total int                               `json:"total"`
 }
@@ -24,18 +23,10 @@ type GetApparatusesResponseApparatus struct {
 	UseName  string  `json:"use_name"`
 }
 
-func (c *Client) GetApparatuses(ctx context.Context, input GetApparatusesRequest) (output GetApparatusesResponse, err error) {
-	values, err := query.Values(input)
+func (c *Client) GetApparatuses(ctx context.Context, input GetApparatusesInput) (output GetApparatusesOutput, err error) {
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
-		return output, err
-	}
-	path := "/v1/apparatuses"
-	if q := values.Encode(); q != "" {
-		path += "?" + q
-	}
-	err = c.Raw(ctx, http.MethodGet, path, nil, &output)
-	if err != nil {
-		return output, fmt.Errorf("getdispatches: %w", err)
+		return output, fmt.Errorf("getapparatuses: %w", err)
 	}
 	return output, nil
 }

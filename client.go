@@ -1,8 +1,14 @@
 package firstdue
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/tekkamanendless/httperror"
+	"github.com/tekkamanendless/restapiclient"
 )
 
 // BaseURL is the default base URL for the FirstDue API.
@@ -12,13 +18,13 @@ type ClientConfig struct {
 	BaseURL         string       // The base URL for API requests; if empty, the default will be used.
 	Token           string       // The API "Bearer" token for authentication.
 	TokenExpiration time.Time    // The expiration time of the token (if zero, then the token never expires).
-	Debug           bool         // If true, debug information will be printed to the log.
 	HTTPClient      *http.Client // The HTTP client to use.
 }
 
 // Client is a client for the FirstDue API.
 type Client struct {
-	config ClientConfig
+	config     ClientConfig
+	restClient restapiclient.Client
 }
 
 // ClientOption is a function that configures a Client.
@@ -26,24 +32,45 @@ type ClientOption func(*ClientConfig)
 
 // NewClient returns a new client for the FirstDue API.
 func NewClient(opts ...ClientOption) *Client {
-	config := ClientConfig{}
+	config := ClientConfig{
+		BaseURL:    BaseURL,
+		HTTPClient: &http.Client{},
+	}
 	for _, opt := range opts {
 		opt(&config)
 	}
-	if config.BaseURL == "" {
-		config.BaseURL = BaseURL
-	}
-	// Do *not* set the HTTP client if one wasn't provided.
-	// At run-time, we'll just use the default net/http client, but we won't save it to the config.
 
 	c := &Client{
 		config: config,
+		restClient: restapiclient.New(
+			restapiclient.OptionBaseURL(config.BaseURL),
+			restapiclient.OptionHTTPClient(config.HTTPClient),
+			restapiclient.OptionErrorHandler(func(response *http.Response) error {
+				var errorResponse ErrorResponse
+				if err := json.NewDecoder(response.Body).Decode(&errorResponse); err != nil {
+					return nil // Use the original error.
+				}
+
+				var errs []error
+				for _, err := range errorResponse.Errors {
+					errs = append(errs, fmt.Errorf("%s: %s: %s", err.Field, err.Code, err.Message))
+				}
+				if len(errs) == 0 {
+					return fmt.Errorf("%w: %s", httperror.ErrorFromStatus(response.StatusCode), errorResponse.Message)
+				} else {
+					return fmt.Errorf("%w: %s: %w", httperror.ErrorFromStatus(response.StatusCode), errorResponse.Message, errors.Join(errs...))
+				}
+			}),
+		),
 	}
 	return c
 }
 
 // WithHTTPClient sets the HTTP client to use for requests.
 func WithHTTPClient(httpClient *http.Client) ClientOption {
+	if httpClient == nil {
+		httpClient = &http.Client{}
+	}
 	return func(c *ClientConfig) {
 		c.HTTPClient = httpClient
 	}
@@ -51,6 +78,9 @@ func WithHTTPClient(httpClient *http.Client) ClientOption {
 
 // WithBaseURL sets the base URL for API requests.
 func WithBaseURL(baseURL string) ClientOption {
+	if baseURL == "" {
+		baseURL = BaseURL
+	}
 	return func(c *ClientConfig) {
 		c.BaseURL = baseURL
 	}
@@ -61,21 +91,6 @@ func WithToken(token string) ClientOption {
 	return func(c *ClientConfig) {
 		c.Token = token
 	}
-}
-
-// WithDebug sets the debug flag.
-func WithDebug(debug bool) ClientOption {
-	return func(c *ClientConfig) {
-		c.Debug = debug
-	}
-}
-
-func (c *Client) HTTPClient() *http.Client {
-	return c.config.HTTPClient
-}
-
-func (c *Client) BaseURL() string {
-	return c.config.BaseURL
 }
 
 func (c *Client) Token() string {
@@ -93,6 +108,10 @@ func (c *Client) TokenExpired() bool {
 	return time.Now().After(c.config.TokenExpiration)
 }
 
-func (c *Client) Debug() bool {
-	return c.config.Debug
+func (c *Client) restOptions() []restapiclient.Option {
+	var options []restapiclient.Option
+	if c.config.Token != "" {
+		options = append(options, restapiclient.OptionHeader("Authorization", "Bearer "+c.config.Token))
+	}
+	return options
 }
