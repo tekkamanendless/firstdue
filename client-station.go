@@ -3,12 +3,11 @@ package firstdue
 import (
 	"context"
 	"fmt"
-	"net/http"
-
-	"github.com/google/go-querystring/query"
 )
 
 type GetStationsRequest struct {
+	_ string `api:"httppath:/v1/stations"`
+	_ string `api:"httpmethod:GET"`
 }
 
 type GetStationsResponse struct {
@@ -21,18 +20,11 @@ type GetStationsResponseStation struct {
 	Name string `json:"name"`
 }
 
-func (c *Client) GetStations(ctx context.Context, input GetStationsRequest) (output GetStationsResponse, err error) {
-	values, err := query.Values(input)
+func (c *Client) GetStations(ctx context.Context) (output GetStationsResponse, err error) {
+	input := GetStationsRequest{}
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
-		return output, err
-	}
-	path := "/v1/stations"
-	if q := values.Encode(); q != "" {
-		path += "?" + q
-	}
-	err = c.Raw(ctx, http.MethodGet, path, nil, &output)
-	if err != nil {
-		return output, fmt.Errorf("getdispatches: %w", err)
+		return output, fmt.Errorf("getstations: %w", err)
 	}
 	return output, nil
 }

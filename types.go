@@ -5,14 +5,14 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/google/go-querystring/query"
+	"github.com/tekkamanendless/restapiclient"
 )
 
 type Timestamp time.Time
 
 var _ json.Marshaler = (*Timestamp)(nil)
 var _ json.Unmarshaler = (*Timestamp)(nil)
-var _ query.Encoder = (*Timestamp)(nil)
+var _ restapiclient.QueryEncoder = (*Timestamp)(nil)
 
 // IsZero returns true if the timestamp is the zero value.
 //

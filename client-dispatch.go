@@ -3,17 +3,16 @@ package firstdue
 import (
 	"context"
 	"fmt"
-	"net/http"
-
-	"github.com/google/go-querystring/query"
 )
 
-type GetDispatchesRequest struct {
-	Page  int       `url:"page,omitempty"`
-	Since Timestamp `url:"since,omitempty"`
+type GetDispatchesInput struct {
+	_     string    `api:"httppath:/v1/dispatches"`
+	_     string    `api:"httpmethod:GET"`
+	Page  int       `api:"query:page,omitempty"`
+	Since Timestamp `api:"query:since,omitempty"`
 }
 
-type GetDispatchesResponse []struct {
+type GetDispatchesOutput []struct {
 	ID               int       `json:"id"`
 	Type             string    `json:"type"`
 	Message          string    `json:"message"`
@@ -30,16 +29,8 @@ type GetDispatchesResponse []struct {
 	CreatedAt        Timestamp `json:"created_at"`
 }
 
-func (c *Client) GetDispatches(ctx context.Context, input GetDispatchesRequest) (output GetDispatchesResponse, err error) {
-	values, err := query.Values(input)
-	if err != nil {
-		return output, err
-	}
-	path := "/v1/dispatches"
-	if q := values.Encode(); q != "" {
-		path += "?" + q
-	}
-	err = c.Raw(ctx, http.MethodGet, path, nil, &output)
+func (c *Client) GetDispatches(ctx context.Context, input GetDispatchesInput) (output GetDispatchesOutput, err error) {
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return output, fmt.Errorf("getdispatches: %w", err)
 	}

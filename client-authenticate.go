@@ -3,17 +3,19 @@ package firstdue
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"time"
 )
 
-type PostAuthTokenRequest struct {
+type PostAuthTokenInput struct {
+	_         string `api:"httppath:/v1/auth/token"`
+	_         string `api:"httpmethod:POST"`
+	_         string `api:"header:Content-Type:application/json"`
 	GrantType string `json:"grant_type"`
 	Email     string `json:"email"`
 	Password  string `json:"password"`
 }
 
-type PostAuthTokenResponse struct {
+type PostAuthTokenOutput struct {
 	AccessToken string `json:"access_token"`
 	TokenType   string `json:"token_type"`
 	ExpiresIn   int    `json:"expires_in"`
@@ -21,13 +23,13 @@ type PostAuthTokenResponse struct {
 }
 
 func (c *Client) Authenticate(ctx context.Context, username string, password string) error {
-	input := PostAuthTokenRequest{
+	input := PostAuthTokenInput{
 		GrantType: "client_credentials",
 		Email:     username,
 		Password:  password,
 	}
-	var output PostAuthTokenResponse
-	err := c.Raw(ctx, http.MethodPost, "/v1/auth/token", input, &output)
+	var output PostAuthTokenOutput
+	err := c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("authenticate: %w", err)
 	}

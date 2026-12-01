@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"net/url"
 )
 
 type StringFloat64 float64
@@ -96,60 +94,115 @@ type NfirsNotification struct {
 	PSAPAnsweredAt           *Timestamp      `json:"psap_answered_at"`
 }
 
-type PostNfirsNotificationsRequest NfirsNotification
+type PostNfirsNotificationsInput struct {
+	_ string `api:"httppath:/v1/nfirs-notifications"`
+	_ string `api:"httpmethod:POST"`
+	_ string `api:"header:Content-Type:application/json"`
+	NfirsNotification
+}
 
-type PostNfirsNotificationsResponse struct {
+type PostNfirsNotificationsOutput struct {
 	ID StringUint64 `json:"id"`
 }
 
-func (c *Client) PostNfirsNotifications(ctx context.Context, input PostNfirsNotificationsRequest) (output PostNfirsNotificationsResponse, err error) {
-	err = c.Raw(ctx, http.MethodPost, "/v1/nfirs-notifications", input, &output)
+func (c *Client) PostNfirsNotifications(ctx context.Context, notification NfirsNotification) (output PostNfirsNotificationsOutput, err error) {
+	input := PostNfirsNotificationsInput{
+		NfirsNotification: notification,
+	}
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return output, fmt.Errorf("postnfirsnotifications: %w", err)
 	}
 	return output, nil
 }
 
+type DeleteNfirsNotificationsIDInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/{id}"`
+	_  string `api:"httpmethod:DELETE"`
+	ID uint64 `api:"path:id"`
+}
+
 func (c *Client) DeleteNfirsNotificationsID(ctx context.Context, id uint64) error {
-	err := c.Raw(ctx, http.MethodDelete, fmt.Sprintf("/v1/nfirs-notifications/%d", id), nil, nil)
+	input := DeleteNfirsNotificationsIDInput{
+		ID: id,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("deletenfirsnotifications: %w", err)
 	}
 	return nil
 }
 
-type GetNfirsNotificationsIDResponse NfirsNotification
+type GetNfirsNotificationsIDInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/{id}"`
+	_  string `api:"httpmethod:GET"`
+	ID uint64 `api:"path:id"`
+}
 
-func (c *Client) GetNfirsNotificationsID(ctx context.Context, id uint64) (output GetNfirsNotificationsIDResponse, err error) {
-	err = c.Raw(ctx, http.MethodGet, fmt.Sprintf("/v1/nfirs-notifications/%d", id), nil, &output)
+type GetNfirsNotificationsIDOutput NfirsNotification
+
+func (c *Client) GetNfirsNotificationsID(ctx context.Context, id uint64) (output GetNfirsNotificationsIDOutput, err error) {
+	input := GetNfirsNotificationsIDInput{
+		ID: id,
+	}
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return output, fmt.Errorf("getnfirsnotificationsid: %w", err)
 	}
 	return output, nil
 }
 
-type PutNfirsNotificationsIDRequest NfirsNotification
+type PutNfirsNotificationsIDInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/{id}"`
+	_  string `api:"httpmethod:PUT"`
+	_  string `api:"header:Content-Type:application/json"`
+	ID uint64 `api:"path:id"`
+	NfirsNotification
+}
 
-func (c *Client) PutNfirsNotificationsID(ctx context.Context, id uint64, input PutNfirsNotificationsIDRequest) error {
-	err := c.Raw(ctx, http.MethodPut, fmt.Sprintf("/v1/nfirs-notifications/%d", id), input, nil)
+func (c *Client) PutNfirsNotificationsID(ctx context.Context, id uint64, notification NfirsNotification) error {
+	input := PutNfirsNotificationsIDInput{
+		ID:                id,
+		NfirsNotification: notification,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("putnfirsnotificationsid: %w", err)
 	}
 	return nil
 }
 
+type DeleteNfirsNotificationsNumberIDInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/number/{id}"`
+	_  string `api:"httpmethod:DELETE"`
+	ID string `api:"path:id"`
+}
+
 func (c *Client) DeleteNfirsNotificationsNumberID(ctx context.Context, id string) error {
-	err := c.Raw(ctx, http.MethodDelete, fmt.Sprintf("/v1/nfirs-notifications/number/%s", id), nil, nil)
+	input := DeleteNfirsNotificationsNumberIDInput{
+		ID: id,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("deletenfirsnotificationsnumberid: %w", err)
 	}
 	return nil
 }
 
-type PutNfirsNotificationsNumberIDRequest NfirsNotification
+type PutNfirsNotificationsNumberIDInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/number/{id}"`
+	_  string `api:"httpmethod:PUT"`
+	_  string `api:"header:Content-Type:application/json"`
+	ID string `api:"path:id"`
+	NfirsNotification
+}
 
-func (c *Client) PutNfirsNotificationsNumberID(ctx context.Context, id string, input PutNfirsNotificationsNumberIDRequest) error {
-	err := c.Raw(ctx, http.MethodPut, fmt.Sprintf("/v1/nfirs-notifications/number/%s", id), input, nil)
+func (c *Client) PutNfirsNotificationsNumberID(ctx context.Context, id string, notification NfirsNotification) error {
+	input := PutNfirsNotificationsNumberIDInput{
+		ID:                id,
+		NfirsNotification: notification,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("putnfirsnotificationsnumberid: %w", err)
 	}
@@ -169,73 +222,145 @@ type NfirsNotificationApparatus struct {
 	CanceledStageCode      string    `json:"canceled_stage_code"`
 }
 
-type PostNfirsNotificationsIDApparatusesRequest NfirsNotificationApparatus
+type PostNfirsNotificationsIDApparatusesInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/{id}/apparatuses"`
+	_  string `api:"httpmethod:POST"`
+	_  string `api:"header:Content-Type:application/json"`
+	ID uint64 `api:"path:id"`
+	NfirsNotificationApparatus
+}
 
-type PostNfirsNotificationsIDApparatusesResponse struct {
+type PostNfirsNotificationsIDApparatusesOutput struct {
 	ID StringUint64 `json:"id"`
 }
 
-func (c *Client) PostNfirsNotificationsIDApparatuses(ctx context.Context, id uint64, input PostNfirsNotificationsIDApparatusesRequest) (output PostNfirsNotificationsIDApparatusesResponse, err error) {
-	err = c.Raw(ctx, http.MethodPost, fmt.Sprintf("/v1/nfirs-notifications/%d/apparatuses", id), input, &output)
+func (c *Client) PostNfirsNotificationsIDApparatuses(ctx context.Context, id uint64, apparatus NfirsNotificationApparatus) (output PostNfirsNotificationsIDApparatusesOutput, err error) {
+	input := PostNfirsNotificationsIDApparatusesInput{
+		ID:                         id,
+		NfirsNotificationApparatus: apparatus,
+	}
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return output, fmt.Errorf("postnfirsnotificationsidapparatuses: %w", err)
 	}
 	return output, nil
 }
 
-type PutNfirsNotificationsIDApparatusesIDRequest NfirsNotificationApparatus
+type PutNfirsNotificationsIDApparatusesIDInput struct {
+	_           string `api:"httppath:/v1/nfirs-notifications/{id}/apparatuses/{apparatus_id}"`
+	_           string `api:"httpmethod:PUT"`
+	_           string `api:"header:Content-Type:application/json"`
+	ID          uint64 `api:"path:id"`
+	ApparatusID uint64 `api:"path:apparatus_id"`
+	NfirsNotificationApparatus
+}
 
-func (c *Client) PutNfirsNotificationsIDApparatusesID(ctx context.Context, id uint64, apparatusID uint64, input PutNfirsNotificationsIDApparatusesIDRequest) error {
-	err := c.Raw(ctx, http.MethodPut, fmt.Sprintf("/v1/nfirs-notifications/%d/apparatuses/%d", id, apparatusID), input, nil)
+func (c *Client) PutNfirsNotificationsIDApparatusesID(ctx context.Context, id uint64, apparatusID uint64, apparatus NfirsNotificationApparatus) error {
+	input := PutNfirsNotificationsIDApparatusesIDInput{
+		ID:                         id,
+		ApparatusID:                apparatusID,
+		NfirsNotificationApparatus: apparatus,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("putnfirsnotificationsidapparatusesid: %w", err)
 	}
 	return nil
 }
 
+type DeleteNfirsNotificationsIDApparatusesIDInput struct {
+	_           string `api:"httppath:/v1/nfirs-notifications/{id}/apparatuses/{apparatus_id}"`
+	_           string `api:"httpmethod:DELETE"`
+	ID          uint64 `api:"path:id"`
+	ApparatusID uint64 `api:"path:apparatus_id"`
+}
+
 func (c *Client) DeleteNfirsNotificationsIDApparatusesID(ctx context.Context, id uint64, apparatusID uint64) error {
-	err := c.Raw(ctx, http.MethodDelete, fmt.Sprintf("/v1/nfirs-notifications/%d/apparatuses/%d", id, apparatusID), nil, nil)
+	input := DeleteNfirsNotificationsIDApparatusesIDInput{
+		ID:          id,
+		ApparatusID: apparatusID,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("deletenfirsnotificationsidapparatusesid: %w", err)
 	}
 	return nil
 }
 
-type GetNfirsNotificationsDispatchNumberIDRequest struct{}
+type GetNfirsNotificationsDispatchNumberIDInput struct {
+	_              string `api:"httppath:/v1/nfirs-notifications/dispatch-number/{dispatch_number}"`
+	_              string `api:"httpmethod:GET"`
+	DispatchNumber string `api:"path:dispatch_number"`
+}
 
-type GetNfirsNotificationsDispatchNumberIDResponse NfirsNotification
+type GetNfirsNotificationsDispatchNumberIDOutput NfirsNotification
 
-func (c *Client) GetNfirsNotificationsDispatchNumberID(ctx context.Context, dispatchNumber string, input GetNfirsNotificationsDispatchNumberIDRequest) (output GetNfirsNotificationsDispatchNumberIDResponse, err error) {
-	path := "/v1/nfirs-notifications/dispatch-number/" + url.PathEscape(dispatchNumber)
-	err = c.Raw(ctx, http.MethodGet, path, nil, &output)
+func (c *Client) GetNfirsNotificationsDispatchNumberID(ctx context.Context, dispatchNumber string) (output GetNfirsNotificationsDispatchNumberIDOutput, err error) {
+	input := GetNfirsNotificationsDispatchNumberIDInput{
+		DispatchNumber: dispatchNumber,
+	}
+	err = c.restClient.DoFull(ctx, input, &output, c.restOptions()...)
 	if err != nil {
 		return output, fmt.Errorf("getnfirsnotificationsdispatchnumberid: %w", err)
 	}
 	return output, nil
 }
 
-type PostNfirsNotificationsNumberIDApparatusesRequest NfirsNotificationApparatus
+type PostNfirsNotificationsNumberIDApparatusesInput struct {
+	_  string `api:"httppath:/v1/nfirs-notifications/number/{id}/apparatuses"`
+	_  string `api:"httpmethod:POST"`
+	_  string `api:"header:Content-Type:application/json"`
+	ID string `api:"path:id"`
+	NfirsNotificationApparatus
+}
 
-func (c *Client) PostNfirsNotificationsNumberIDApparatuses(ctx context.Context, id string, input PostNfirsNotificationsNumberIDApparatusesRequest) error {
-	err := c.Raw(ctx, http.MethodPost, fmt.Sprintf("/v1/nfirs-notifications/number/%s/apparatuses", id), input, nil)
+func (c *Client) PostNfirsNotificationsNumberIDApparatuses(ctx context.Context, id string, apparatus NfirsNotificationApparatus) error {
+	input := PostNfirsNotificationsNumberIDApparatusesInput{
+		ID:                         id,
+		NfirsNotificationApparatus: apparatus,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("postnfirsnotificationsnumberidapparatuses: %w", err)
 	}
 	return nil
 }
 
-type PutNfirsNotificationsNumberIDApparatusesCodeIDRequest NfirsNotificationApparatus
+type PutNfirsNotificationsNumberIDApparatusesCodeIDInput struct {
+	_           string `api:"httppath:/v1/nfirs-notifications/number/{id}/apparatuses/code/{apparatus_id}"`
+	_           string `api:"httpmethod:PUT"`
+	_           string `api:"header:Content-Type:application/json"`
+	ID          string `api:"path:id"`
+	ApparatusID string `api:"path:apparatus_id"`
+	NfirsNotificationApparatus
+}
 
-func (c *Client) PutNfirsNotificationsNumberIDApparatusesCodeID(ctx context.Context, id string, apparatusID string, input PutNfirsNotificationsNumberIDApparatusesCodeIDRequest) error {
-	err := c.Raw(ctx, http.MethodPut, fmt.Sprintf("/v1/nfirs-notifications/number/%s/apparatuses/code/%s", id, apparatusID), input, nil)
+func (c *Client) PutNfirsNotificationsNumberIDApparatusesCodeID(ctx context.Context, id string, apparatusID string, apparatus NfirsNotificationApparatus) error {
+	input := PutNfirsNotificationsNumberIDApparatusesCodeIDInput{
+		ID:                         id,
+		ApparatusID:                apparatusID,
+		NfirsNotificationApparatus: apparatus,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("putnfirsnotificationsnumberidapparatusescodeid: %w", err)
 	}
 	return nil
 }
 
+type DeleteNfirsNotificationsNumberIDApparatusesCodeIDInput struct {
+	_           string `api:"httppath:/v1/nfirs-notifications/number/{id}/apparatuses/code/{apparatus_id}"`
+	_           string `api:"httpmethod:DELETE"`
+	ID          string `api:"path:id"`
+	ApparatusID string `api:"path:apparatus_id"`
+}
+
 func (c *Client) DeleteNfirsNotificationsNumberIDApparatusesCodeID(ctx context.Context, id string, apparatusID string) error {
-	err := c.Raw(ctx, http.MethodDelete, fmt.Sprintf("/v1/nfirs-notifications/number/%s/apparatuses/code/%s", id, apparatusID), nil, nil)
+	input := DeleteNfirsNotificationsNumberIDApparatusesCodeIDInput{
+		ID:          id,
+		ApparatusID: apparatusID,
+	}
+	err := c.restClient.DoFull(ctx, input, nil, c.restOptions()...)
 	if err != nil {
 		return fmt.Errorf("deletenfirsnotificationsnumberidapparatusescodeid: %w", err)
 	}
