@@ -2,17 +2,15 @@ package firstdue
 
 import (
 	"encoding/json"
-	"net/url"
+	"fmt"
 	"time"
-
-	"github.com/tekkamanendless/restapiclient"
 )
 
 type Timestamp time.Time
 
 var _ json.Marshaler = (*Timestamp)(nil)
 var _ json.Unmarshaler = (*Timestamp)(nil)
-var _ restapiclient.QueryEncoder = (*Timestamp)(nil)
+var _ fmt.Stringer = (*Timestamp)(nil)
 
 // IsZero returns true if the timestamp is the zero value.
 //
@@ -21,10 +19,8 @@ func (t Timestamp) IsZero() bool {
 	return time.Time(t).IsZero()
 }
 
-func (t Timestamp) EncodeValues(key string, v *url.Values) error {
-	s := time.Time(t).Format(time.RFC3339)
-	v.Set(key, s)
-	return nil
+func (t Timestamp) String() string {
+	return time.Time(t).Format(time.RFC3339)
 }
 
 func (t Timestamp) MarshalJSON() ([]byte, error) {
